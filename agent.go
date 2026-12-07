@@ -44,52 +44,59 @@ func (a *Agent) Run(ctx context.Context, input string) error {
 
 	for ctx.Err() == nil {
 		a.emit(Event{Kind: EventTurnStart})
-
-		reasoning := &streamPhase{start: EventReasoningStart, delta: EventReasoningDelta, end: EventReasoningEnd}
-		text := &streamPhase{start: EventTextStart, delta: EventTextDelta, end: EventTextEnd}
-
-		completion, err := a.model.Generate(ctx, Request{
-			Messages: a.transcript,
-			Tools:    a.schemas(),
-			OnText: func(d string) {
-				// 思考先于输出：首个文本增量意味着思考段已结束。
-				reasoning.close(a, "")
-				text.push(a, d)
-			},
-			OnReasoning: func(d string) { reasoning.push(a, d) },
-		})
-		if err != nil {
-			// 失败时也要闭合已开启的内容流，订阅者不会悬在半途。
-			reasoning.close(a, "")
-			text.close(a, "")
-			a.append(errorMessage(ctx, err))
-			return nil
-		}
-		reasoning.close(a, completion.Reasoning)
-		text.close(a, completion.Text)
-
-		a.append(Message{
-			Role:      RoleAssistant,
-			Text:      completion.Text,
-			Reasoning: completion.Reasoning,
-			ToolCalls: completion.ToolCalls,
-			Stop:      completion.Stop,
-		})
-
-		if len(completion.ToolCalls) == 0 {
-			return nil
-		}
-		// 不变量：每个 toolCall 必有一条结果——截断批次也要逐条落定错误结果，
-		// 然后继续循环，让模型基于错误信息重新发起。
-		for _, call := range completion.ToolCalls {
-			a.append(a.execute(ctx, call, completion.Stop == FinishLength))
-		}
-		a.emit(Event{Kind: EventTurnEnd})
-		if completion.Stop == FinishStop {
+		// 不变量：turn/start 与 turn/end 严格配对——纯文本收尾、模型报错、
+		// ctx 中止都必须发出 turn/end，与 run/end 同样用 defer 兜底。
+		if done := a.runTurn(ctx); done {
 			return nil
 		}
 	}
 	return nil
+}
+
+// runTurn 执行一轮「模型回复 → 工具执行」。返回 true 表示整个 run 应结束。
+func (a *Agent) runTurn(ctx context.Context) bool {
+	defer a.emit(Event{Kind: EventTurnEnd})
+
+	reasoning := &streamPhase{start: EventReasoningStart, delta: EventReasoningDelta, end: EventReasoningEnd}
+	text := &streamPhase{start: EventTextStart, delta: EventTextDelta, end: EventTextEnd}
+
+	completion, err := a.model.Generate(ctx, Request{
+		Messages: a.transcript,
+		Tools:    a.schemas(),
+		OnText: func(d string) {
+			// 思考先于输出：首个文本增量意味着思考段已结束。
+			reasoning.close(a, "")
+			text.push(a, d)
+		},
+		OnReasoning: func(d string) { reasoning.push(a, d) },
+	})
+	if err != nil {
+		// 失败时也要闭合已开启的内容流，订阅者不会悬在半途。
+		reasoning.close(a, "")
+		text.close(a, "")
+		a.append(errorMessage(ctx, err))
+		return true
+	}
+	reasoning.close(a, completion.Reasoning)
+	text.close(a, completion.Text)
+
+	a.append(Message{
+		Role:      RoleAssistant,
+		Text:      completion.Text,
+		Reasoning: completion.Reasoning,
+		ToolCalls: completion.ToolCalls,
+		Stop:      completion.Stop,
+	})
+
+	if len(completion.ToolCalls) == 0 {
+		return true
+	}
+	// 不变量：每个 toolCall 必有一条结果——截断批次也要逐条落定错误结果，
+	// 然后继续循环，让模型基于错误信息重新发起。
+	for _, call := range completion.ToolCalls {
+		a.append(a.execute(ctx, call, completion.Stop == FinishLength))
+	}
+	return completion.Stop == FinishStop
 }
 
 // streamPhase 为一类流式内容补齐 start / delta / end：

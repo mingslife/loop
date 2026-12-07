@@ -204,7 +204,7 @@ func TestStreamEventsOrdered(t *testing.T) {
 		EventReasoningStart, EventReasoningDelta, EventReasoningDelta, EventReasoningEnd,
 		EventTextStart, EventTextDelta, EventTextEnd,
 		EventMessage,
-		EventRunEnd,
+		EventTurnEnd, EventRunEnd,
 	}
 	if len(kinds) != len(want) {
 		t.Fatalf("事件序列长度不符: %v", kinds)
@@ -276,7 +276,7 @@ func TestNonStreamingCompletionStillEmitsStartAndEnd(t *testing.T) {
 		EventRunStart, EventMessage, EventTurnStart,
 		EventReasoningStart, EventReasoningDelta, EventReasoningEnd,
 		EventTextStart, EventTextDelta, EventTextEnd,
-		EventMessage, EventRunEnd,
+		EventMessage, EventTurnEnd, EventRunEnd,
 	}
 	if len(kinds) != len(want) {
 		t.Fatalf("事件序列不符: %v", kinds)
@@ -286,4 +286,59 @@ func TestNonStreamingCompletionStillEmitsStartAndEnd(t *testing.T) {
 			t.Fatalf("第 %d 个事件应为 %s，实际 %s", i, want[i], kinds[i])
 		}
 	}
+}
+
+// turn/start 与 turn/end 必须严格配对，覆盖三条退出路径：
+// 纯文本收尾、模型报错、ctx 中止；订阅者据此界定计费/落盘单元，不能被吞。
+func TestTurnStartEndAlwaysPaired(t *testing.T) {
+	count := func(kinds []EventKind) (int, int) {
+		var starts, ends int
+		for _, k := range kinds {
+			switch k {
+			case EventTurnStart:
+				starts++
+			case EventTurnEnd:
+				ends++
+			}
+		}
+		return starts, ends
+	}
+
+	t.Run("纯文本回答", func(t *testing.T) {
+		var kinds []EventKind
+		a := New(silentModel{}, "sys", WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+		if err := a.Run(context.Background(), "hi"); err != nil {
+			t.Fatal(err)
+		}
+		s, e := count(kinds)
+		if s != 1 || e != 1 {
+			t.Fatalf("turn/start=%d turn/end=%d，应各为 1: %v", s, e, kinds)
+		}
+	})
+
+	t.Run("模型报错", func(t *testing.T) {
+		var kinds []EventKind
+		a := New(&scriptedModel{err: errors.New("network down")}, "sys",
+			WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+		_ = a.Run(context.Background(), "hi")
+		s, e := count(kinds)
+		if s != 1 || e != 1 {
+			t.Fatalf("turn/start=%d turn/end=%d，应各为 1: %v", s, e, kinds)
+		}
+	})
+
+	t.Run("中止", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		var kinds []EventKind
+		m := &scriptedModel{replies: []Completion{
+			{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls},
+		}}
+		a := New(m, "sys", WithTools(cancelOnExecute{cancel}),
+			WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+		_ = a.Run(ctx, "hi")
+		s, e := count(kinds)
+		if s != e || s == 0 {
+			t.Fatalf("中止后 turn 事件仍须配对: start=%d end=%d: %v", s, e, kinds)
+		}
+	})
 }
