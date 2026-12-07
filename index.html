@@ -52,8 +52,9 @@
 
   .more { position: relative; display: none; }
   .more > .btn { width: 52px; height: 52px; padding: 0; justify-content: center; }
-  .more-menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 160px; background: var(--surface); border: 1px solid #4a4a4a; display: flex; flex-direction: column; }
-  .more-menu.up { top: auto; bottom: calc(100% + 8px); }
+  .more-menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 160px; background: var(--surface); border: 1px solid #4a4a4a; display: flex; flex-direction: column; opacity: 0; transform: translateY(-4px); transition: opacity .16s ease, transform .16s ease; }
+  .more-menu.up { top: auto; bottom: calc(100% + 8px); transform: translateY(4px); }
+  .more-menu.in { opacity: 1; transform: none; }
   .more-menu[hidden] { display: none; }
   .more-menu a { padding: 12px 20px; color: var(--text); text-decoration: none; white-space: nowrap; }
   .more-menu a:hover { background: rgba(255,255,255,.06); text-decoration: none; }
@@ -65,9 +66,9 @@
   .lang button[aria-pressed="true"] { background: var(--btn); color: var(--btn-text); }
 
   /* 站点头部 */
-  header { position: sticky; top: 0; z-index: 20; background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .25s; }
   #design, #events, #usage { scroll-margin-top: 130px; }
-  header.scrolled { border-bottom: 1px solid var(--line); }
+  header.scrolled { border-bottom-color: var(--line); }
   header.scrolled .navrow { border-bottom: none; }
   header.scrolled .brandrow { padding: 14px 0 10px; }
   .brandrow { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 28px 0 22px; transition: padding .25s; }
@@ -75,8 +76,8 @@
   .brandrow .tag { color: var(--muted); font-size: 14px; }
   .navrow { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; }
   .navrow nav { display: flex; gap: 28px; flex-wrap: wrap; }
-  .navrow nav a { text-decoration: none; color: var(--muted); font-size: 15px; transition: color .2s; }
-  .navrow nav a:hover { color: var(--text); }
+  .navrow nav a { text-decoration: none; color: var(--muted); font-size: 15px; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1px; transition: color .2s, background-size .25s ease; }
+  .navrow nav a:hover { color: var(--text); background-size: 100% 1px; }
   .navrow .actions { margin-left: auto; display: flex; align-items: center; gap: 14px; }
   .navrow .gh { font-size: 15px; color: var(--muted); }
   .navrow .gh:hover { color: var(--text); }
@@ -104,8 +105,12 @@
   .foot a { color: var(--text-2); }
   .foot a:hover { color: var(--text); }
 
-  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 90ms); }
-  .reveal.in { opacity: 1; transform: none; }
+  /* 首屏：纯 CSS 动画，不需要脚本参与（脚本失效也照常可见） */
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .hero .reveal { animation: rise .55s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+  /* 视口外区块：由脚本标记 pending 后才隐藏，进入视口时淡入 */
+  html.js .pending { opacity: 0; transform: translateY(10px); transition: opacity .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 70ms); }
+  html.js .pending.in { opacity: 1; transform: none; }
 
   /* 分区通用 */
   .band { padding: 128px var(--pad-x) 85px; border-top: 1px solid var(--line); }
@@ -197,9 +202,13 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .reveal { opacity: 1; transform: none; transition: none; }
+    .hero .reveal { animation: none; }
+    html.js .pending { opacity: 1; transform: none; transition: none; }
+    .more-menu { transition: none; }
+    header, .navrow nav a, .btn, .lang button, .copy button { transition: none; }
   }
 </style>
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
 
@@ -226,10 +235,10 @@
 
 <main>
   <section class="hero wrap" aria-labelledby="heroTitle">
-    <h1 id="heroTitle" data-i18n="heroTitle"></h1>
-    <p class="intro" data-i18n="heroIntro"></p>
-    <p class="credit" data-i18n-html="credit"></p>
-    <div class="cta">
+    <h1 id="heroTitle" class="reveal" data-i18n="heroTitle"></h1>
+    <p class="intro reveal" style="--i:1" data-i18n="heroIntro"></p>
+    <p class="credit reveal" style="--i:2" data-i18n-html="credit"></p>
+    <div class="cta reveal" style="--i:3">
       <a class="btn" href="https://github.com/mingslife/loop"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span data-i18n="ctaGithub"></span></a>
       <a class="btn ghost cta-aux" href="https://github.com/mingslife/loop-examples" data-i18n="ctaExamples"></a>
       <a class="btn ghost cta-aux" href="https://pkg.go.dev/github.com/mingslife/loop" data-i18n="ctaGodoc"></a>
@@ -241,24 +250,24 @@
         </div>
       </div>
     </div>
-    <dl class="stats">
+    <dl class="stats reveal" style="--i:4">
       <div><dd>435</dd><dt data-i18n="statLines"></dt></div>
       <div><dd>0</dd><dt data-i18n="statDeps"></dt></div>
     </dl>
-    <div class="copy">
+    <div class="copy reveal" style="--i:5">
       <code id="installCmd">go get -u github.com/mingslife/loop@latest</code>
       <button type="button" id="copyBtn" data-i18n="copy"></button>
     </div>
-    <p class="trust" data-i18n-html="trust"></p>
+    <p class="trust reveal" style="--i:6" data-i18n-html="trust"></p>
   </section>
 
   <section class="band wrap" id="design" aria-labelledby="designTitle">
     <div class="band-head">
-      <div>
+      <div class="reveal">
         <p class="peek" id="designTitle" data-i18n="featPeek"></p>
         <p data-i18n="featSub"></p>
       </div>
-      <div class="map" role="img" aria-labelledby="mapDesc">
+      <div class="map reveal" style="--i:1" role="img" aria-labelledby="mapDesc">
         <svg width="100%" height="100%" aria-hidden="true">
           <defs>
             <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker>
@@ -277,7 +286,7 @@
     <p id="mapDesc" class="sr" data-i18n="mDesc"></p>
 
     <div class="row">
-      <div class="text">
+      <div class="text reveal">
         <p class="num">01</p>
         <h3 data-i18n="dTitle"></h3>
         <p data-i18n="dBody"></p>
@@ -287,7 +296,7 @@
           <li><b data-i18n="dL3K"></b><span data-i18n="dL3V"></span></li>
         </ul>
       </div>
-      <div class="panel">
+      <div class="panel reveal" style="--i:1">
         <div class="cap"><span>model.go · tool.go · option.go</span></div>
         <div class="ifaces">
           <div class="iface"><b>Model</b><pre>Generate(ctx context.Context, req Request) (Completion, error)</pre></div>
@@ -299,13 +308,13 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     </div>
 
     <div class="row flip" id="events">
-      <div class="text">
+      <div class="text reveal">
         <p class="num">02</p>
         <h3 data-i18n="evTitle"></h3>
         <p data-i18n="evBody"></p>
         <div class="legend"><span data-i18n="evOk"></span><span class="alt" data-i18n="evPlain"></span></div>
       </div>
-      <div class="panel events">
+      <div class="panel events reveal" style="--i:1">
         <div class="cap"><span>subscriber</span><span data-i18n="evCap"></span></div>
 <pre class="code" id="evt"><span class="st">run/start</span>
   <span class="mi">message</span>  user
@@ -320,7 +329,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     </div>
 
     <div class="row" id="usage">
-      <div class="text">
+      <div class="text reveal">
         <p class="num">03</p>
         <h3 data-i18n="uTitle"></h3>
         <p data-i18n="uBody"></p>
@@ -330,7 +339,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
           <li><b>Transcript</b><span data-i18n="uL3"></span></li>
         </ul>
       </div>
-      <div class="code2">
+      <div class="code2 reveal" style="--i:1">
         <div class="panel">
           <div class="cap"><span>main.go</span></div>
 <pre class="code">a := loop.New(model, systemPrompt,
@@ -369,7 +378,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
 </main>
 
 <footer>
-  <div class="wrap foot">
+  <div class="wrap foot reveal">
     <span>© 2026 Ming. <span data-i18n="footRights"></span></span>
     <span><a href="https://github.com/mingslife/loop/blob/develop/LICENSE">MIT License</a> · <a href="https://github.com/mingslife/loop">GitHub</a> · <a href="https://github.com/mingslife/loop-examples">Examples</a> · <a href="https://pkg.go.dev/github.com/mingslife/loop">GoDoc</a></span>
   </div>
@@ -520,23 +529,43 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(drawMap); }
 
   /* 移动端「…」菜单 */
-  var moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu");
-  function closeMore() { moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); }
-  moreBtn.addEventListener("click", function () {
-    var open = moreMenu.hidden;
-    if (open) {
-      /* 先显示才能量到高度；下方可见空间不够且上方更宽裕时，向上弹出 */
-      moreMenu.hidden = false;
-      var r = moreBtn.getBoundingClientRect(), h = moreMenu.offsetHeight + 8;
-      moreMenu.classList.toggle("up", window.innerHeight - r.bottom < h && r.top > h);
-    } else {
-      moreMenu.hidden = true;
-    }
-    moreBtn.setAttribute("aria-expanded", String(open));
-  });
+  var moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu"), moreTimer = 0;
+  function openMore() {
+    clearTimeout(moreTimer);
+    moreMenu.hidden = false;
+    /* 量到实际高度后再判断：下方可见空间不够且上方更宽裕时，向上弹出 */
+    var r = moreBtn.getBoundingClientRect(), h = moreMenu.offsetHeight + 8;
+    moreMenu.classList.toggle("up", window.innerHeight - r.bottom < h && r.top > h);
+    moreMenu.getBoundingClientRect(); /* 强制回流，保证淡入过渡生效 */
+    moreMenu.classList.add("in");
+    moreBtn.setAttribute("aria-expanded", "true");
+  }
+  function closeMore() {
+    if (moreMenu.hidden) return;
+    moreMenu.classList.remove("in");
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreTimer = setTimeout(function () { moreMenu.hidden = true; }, 160);
+  }
+  moreBtn.addEventListener("click", function () { moreMenu.hidden ? openMore() : closeMore(); });
   document.addEventListener("click", function (e) { if (!e.target.closest(".more")) closeMore(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMore(); });
   moreMenu.addEventListener("click", function (e) { if (e.target.closest("a")) closeMore(); });
+
+  /* 进场：只处理首屏之外、初始不可见的区块；进入视口时淡入一次 */
+  try {
+    var rest = [].filter.call(document.querySelectorAll(".reveal"), function (el) { return !el.closest(".hero"); });
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && "IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -6% 0px" });
+      rest.forEach(function (el) {
+        if (el.getBoundingClientRect().top > window.innerHeight) { el.classList.add("pending"); io.observe(el); }
+      });
+    }
+  } catch (e) { /* 动效失败不影响内容可见性 */ }
 
   var btn = document.getElementById("copyBtn");
   btn.addEventListener("click", function () {
