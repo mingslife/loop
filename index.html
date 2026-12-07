@@ -221,7 +221,7 @@
       <a class="btn ghost" href="https://pkg.go.dev/github.com/mingslife/loop" data-i18n="ctaGodoc"></a>
     </div>
     <dl class="stats">
-      <div><dd>381</dd><dt data-i18n="statLines"></dt></div>
+      <div><dd>435</dd><dt data-i18n="statLines"></dt></div>
       <div><dd>0</dd><dt data-i18n="statDeps"></dt></div>
     </dl>
     <div class="copy">
@@ -333,9 +333,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     <span class="k">return</span> loop.ToolSchema{
         Name:        <span class="st">"now"</span>,
         Description: <span class="st">"Returns the current time"</span>,
-        Parameters: map[string]any{
-            <span class="st">"type"</span>: <span class="st">"object"</span>,
-        },
+        <span class="c">// no parameters; leave Parameters empty</span>
     }
 }
 
