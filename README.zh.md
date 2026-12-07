@@ -61,8 +61,7 @@ type Clock struct{}
 func (Clock) Schema() loop.ToolSchema {
 	return loop.ToolSchema{
 		Name:        "now",
-		Description: "返回当前时间",
-		Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
+		Description: "返回当前时间", // 无参数，Parameters 置空
 	}
 }
 
@@ -71,7 +70,7 @@ func (Clock) Execute(ctx context.Context, _ json.RawMessage) (string, error) {
 }
 ```
 
-实现 `Model` 时，把消息翻译成目标接口的载荷，把流式增量通过 `OnText` / `OnReasoning` 回调送出，最后返回聚合后的 `Completion`。
+实现 `Model` 时，把消息翻译成目标接口的载荷（`Parameters` 声明列表翻译为 provider 的 JSON Schema），把流式增量通过 `OnText` / `OnReasoning` 回调送出，最后返回聚合后的 `Completion`。
 
 ## 事件流
 

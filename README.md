@@ -61,8 +61,7 @@ type Clock struct{}
 func (Clock) Schema() loop.ToolSchema {
 	return loop.ToolSchema{
 		Name:        "now",
-		Description: "Returns the current time",
-		Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
+		Description: "Returns the current time", // no parameters; leave Parameters empty
 	}
 }
 
@@ -71,7 +70,7 @@ func (Clock) Execute(ctx context.Context, _ json.RawMessage) (string, error) {
 }
 ```
 
-When implementing `Model`, translate messages into the target interface's payload, emit streaming increments through the `OnText` / `OnReasoning` callbacks, and finally return the aggregated `Completion`.
+When implementing `Model`, translate messages into the target interface's payload (translating the `Parameters` declaration list into the provider's JSON Schema), emit streaming increments through the `OnText` / `OnReasoning` callbacks, and finally return the aggregated `Completion`.
 
 ## Event stream
 
