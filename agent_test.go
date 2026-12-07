@@ -342,3 +342,81 @@ func TestTurnStartEndAlwaysPaired(t *testing.T) {
 		}
 	})
 }
+
+// loopingModel 每轮都请求一次工具调用，永不自然收尾，用于验证步数上限。
+type loopingModel struct{ turns int }
+
+func (m *loopingModel) Generate(context.Context, Request) (Completion, error) {
+	m.turns++
+	return Completion{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls}, nil
+}
+
+func TestMaxTurnsStopsWithData(t *testing.T) {
+	var kinds []EventKind
+	m := &loopingModel{}
+	a := New(m, "sys", WithTools(echoTool{}), WithMaxTurns(3),
+		WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+	if err := a.Run(context.Background(), "hi"); err != nil {
+		t.Fatal("达到步数上限是数据，不应返回 error")
+	}
+	if m.turns != 3 {
+		t.Fatalf("应恰好执行 3 轮，实际 %d", m.turns)
+	}
+
+	last := a.Transcript()[len(a.Transcript())-1]
+	if last.Role != RoleAssistant || !errors.Is(errOf(last), ErrMaxTurns) {
+		t.Fatalf("最后一条应是携带 ErrMaxTurns 语义的 assistant 错误消息: %+v", last)
+	}
+
+	var starts, ends int
+	for _, k := range kinds {
+		switch k {
+		case EventTurnStart:
+			starts++
+		case EventTurnEnd:
+			ends++
+		}
+	}
+	if starts != ends {
+		t.Fatalf("达到上限收尾时 turn 事件仍须配对: start=%d end=%d", starts, ends)
+	}
+	if kinds[len(kinds)-1] != EventRunEnd {
+		t.Fatalf("run/end 必须是最后一个事件: %v", kinds)
+	}
+}
+
+// errOf 从错误消息文本还原哨兵错误类别（消息层只保留文本，与 errorMessage 的输出对齐）。
+func errOf(m Message) error {
+	if strings.Contains(m.Text, ErrMaxTurns.Error()) {
+		return ErrMaxTurns
+	}
+	return nil
+}
+
+func TestMaxTurnsZeroMeansUnlimited(t *testing.T) {
+	m := &scriptedModel{replies: []Completion{
+		{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls},
+		{ToolCalls: []ToolCall{call("b")}, Stop: FinishToolCalls},
+		{Text: "done", Stop: FinishStop},
+	}}
+	a := New(m, "sys", WithTools(echoTool{})) // 不设置上限，保持既有行为
+	if err := a.Run(context.Background(), "hi"); err != nil {
+		t.Fatal(err)
+	}
+	if m.turn != 3 {
+		t.Fatalf("默认不限步数，应跑满 3 轮，实际 %d", m.turn)
+	}
+}
+
+func TestMaxTurnsNotHitWhenModelStopsEarly(t *testing.T) {
+	m := &scriptedModel{replies: []Completion{
+		{Text: "done", Stop: FinishStop},
+	}}
+	a := New(m, "sys", WithMaxTurns(5))
+	_ = a.Run(context.Background(), "hi")
+	msgs := a.Transcript()
+	last := msgs[len(msgs)-1]
+	if last.Stop != FinishStop || strings.Contains(last.Text, ErrMaxTurns.Error()) {
+		t.Fatalf("未达上限不应注入上限消息: %+v", last)
+	}
+}

@@ -22,4 +22,7 @@ var (
 
 	// ErrToolPanic 表示工具执行过程中发生 panic，已被归一化为错误结果。
 	ErrToolPanic = errors.New("tool panicked")
+
+	// ErrMaxTurns 表示本次 run 达到 WithMaxTurns 设定的轮数上限，已作为错误消息落定。
+	ErrMaxTurns = errors.New("max turns reached")
 )
