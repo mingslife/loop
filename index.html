@@ -50,6 +50,15 @@
   .btn.ghost { background: transparent; color: var(--text); border-color: #4a4a4a; }
   .btn.ghost:hover { border-color: var(--text); background: rgba(255,255,255,.06); }
 
+  .more { position: relative; display: none; }
+  .more > .btn { width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .more-menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 160px; background: var(--surface); border: 1px solid #4a4a4a; display: flex; flex-direction: column; }
+  .more-menu.up { top: auto; bottom: calc(100% + 8px); }
+  .more-menu[hidden] { display: none; }
+  .more-menu a { padding: 12px 20px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  .more-menu a:hover { background: rgba(255,255,255,.06); text-decoration: none; }
+  .more-menu a + a { border-top: 1px solid var(--line); }
+
   .lang { display: inline-flex; border: 1px solid #4a4a4a; border-radius: 9999px; padding: 2px; }
   .lang button { border: 0; border-radius: 9999px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; line-height: 1.5; padding: 3px 10px; cursor: pointer; transition: background .2s, color .2s; }
   .lang button:hover { color: var(--text); }
@@ -76,6 +85,8 @@
   .hero { padding: 128px var(--pad-x) 85px; }
   .hero h1 { font-size: 64px; line-height: 1.08; font-weight: 500; letter-spacing: -.02em; margin: 0; max-width: 15em; }
   .hero .intro { max-width: 38em; color: var(--muted); font-size: 18px; line-height: 1.65; margin: 48px 0 0; }
+  .credit { color: var(--muted); font-size: 13px; margin: 16px 0 0; }
+  .trust { color: var(--muted); font-size: 13px; margin: 24px 0 0; }
   .hero .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 40px 0 0; }
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); margin: 40px 0 0; }
   .stats div { padding: 28px 24px 28px 0; border-bottom: 1px solid var(--line); }
@@ -87,7 +98,6 @@
   .copy button { border: 1px solid #4a4a4a; border-radius: 9999px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 7px 16px; cursor: pointer; white-space: nowrap; transition: color .2s, border-color .2s; }
   .copy button:hover { color: var(--text); border-color: var(--text); }
   .copy button.ok { color: var(--ok); border-color: var(--ok); }
-  .trust { color: var(--muted); font-size: 14px; margin: 24px 0 0; }
 
   footer { border-top: 1px solid var(--line); }
   .foot { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; padding-top: 28px; padding-bottom: 40px; color: var(--text-2); font-size: 14px; }
@@ -163,6 +173,8 @@
     .hero { padding: 85px var(--pad-x) 64px; }
     .hero h1 { font-size: 48px; }
     .hero .intro { margin-top: 36px; }
+    .hero .cta .cta-aux { display: none; }
+    .hero .cta .more { display: block; }
     .brandrow .tag { display: none; }
     .navrow { flex-wrap: wrap; }
     .navrow .actions { margin-left: auto; }
@@ -216,17 +228,25 @@
   <section class="hero wrap" aria-labelledby="heroTitle">
     <h1 id="heroTitle" data-i18n="heroTitle"></h1>
     <p class="intro" data-i18n="heroIntro"></p>
+    <p class="credit" data-i18n-html="credit"></p>
     <div class="cta">
       <a class="btn" href="https://github.com/mingslife/loop"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span data-i18n="ctaGithub"></span></a>
-      <a class="btn ghost" href="https://github.com/mingslife/loop-examples" data-i18n="ctaExamples"></a>
-      <a class="btn ghost" href="https://pkg.go.dev/github.com/mingslife/loop" data-i18n="ctaGodoc"></a>
+      <a class="btn ghost cta-aux" href="https://github.com/mingslife/loop-examples" data-i18n="ctaExamples"></a>
+      <a class="btn ghost cta-aux" href="https://pkg.go.dev/github.com/mingslife/loop" data-i18n="ctaGodoc"></a>
+      <div class="more">
+        <button type="button" class="btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-label="More" data-i18n-label="moreLabel"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+        <div class="more-menu" id="moreMenu" hidden>
+          <a href="https://github.com/mingslife/loop-examples" data-i18n="ctaExamples"></a>
+          <a href="https://pkg.go.dev/github.com/mingslife/loop" data-i18n="ctaGodoc"></a>
+        </div>
+      </div>
     </div>
     <dl class="stats">
       <div><dd>435</dd><dt data-i18n="statLines"></dt></div>
       <div><dd>0</dd><dt data-i18n="statDeps"></dt></div>
     </dl>
     <div class="copy">
-      <code id="installCmd">go get -u github.com/mingslife/loop</code>
+      <code id="installCmd">go get -u github.com/mingslife/loop@latest</code>
       <button type="button" id="copyBtn" data-i18n="copy"></button>
     </div>
     <p class="trust" data-i18n-html="trust"></p>
@@ -365,8 +385,8 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
       heroTitle: "一个 for 循环，就是一个 agent。",
       heroIntro: "Loop 是一个 Go 库，只做一件事：把对话交给模型，执行它要调用的工具，把结果写回对话，然后转下一圈。提示词怎么写、记忆放在哪里、工具长什么样，都由你决定。",
       heroStatus: "Go 库 · 不是可下载的程序",
-      ctaGithub: "查看源码", ctaExamples: "官方示例", ctaGodoc: "查看 GoDoc",
-      statLines: "Go 源码行数（不含测试）", statDeps: "第三方依赖",
+      ctaGithub: "查看源码", ctaExamples: "官方示例", ctaGodoc: "GoDoc",
+      statLines: "Go 源码行数（不含测试）", statDeps: "第三方依赖", moreLabel: "更多链接",
       featPeek: "特性",
       mModel: "Model", mModelSub: "模型调用",
       mLoop: "循环",
@@ -388,7 +408,8 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
       prompt: "现在几点？",
       copy: "复制", copied: "已复制",
       footRights: "保留所有权利。",
-      trust: "MIT 许可 · 要求 Go 1.27.3 及以上 · 设计思路受 <a href=\"https://github.com/earendil-works/pi\">Pi</a> 与 <a href=\"https://github.com/deepseek-ai/deepseek-harness\">DeepSeek Harness</a> 启发"
+      trust: "MIT 许可 · 要求 Go 1.27.3 及以上",
+      credit: "设计思路受 <a href=\"https://github.com/earendil-works/pi\">Pi</a> 与 <a href=\"https://github.com/deepseek-ai/deepseek-harness\">DeepSeek Harness</a> 启发"
     },
     en: {}
   };
@@ -398,8 +419,8 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     heroTitle: "One for loop. That's an agent.",
     heroIntro: "Loop is a Go library that does one thing: hand the conversation to the model, run the tools it asks for, write the results back, and go around again. Prompts, memory and the shape of your tools are yours to decide.",
     heroStatus: "A Go library · nothing to download",
-    ctaGithub: "View source", ctaExamples: "Examples", ctaGodoc: "Browse GoDoc",
-    statLines: "lines of Go source, tests excluded", statDeps: "third-party dependencies",
+    ctaGithub: "View source", ctaExamples: "Examples", ctaGodoc: "GoDoc",
+    statLines: "lines of Go source, tests excluded", statDeps: "third-party dependencies", moreLabel: "More links",
     featPeek: "Features",
     mModel: "Model", mModelSub: "Model call",
     mLoop: "the loop",
@@ -421,7 +442,8 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     prompt: "What time is it?",
     copy: "Copy", copied: "Copied",
     footRights: "All rights reserved.",
-    trust: "MIT license · Requires Go 1.27.3 or later · Design inspired by <a href=\"https://github.com/earendil-works/pi\">Pi</a> and <a href=\"https://github.com/deepseek-ai/deepseek-harness\">DeepSeek Harness</a>"
+    trust: "MIT license · Requires Go 1.27.3 or later",
+    credit: "Design inspired by <a href=\"https://github.com/earendil-works/pi\">Pi</a> and <a href=\"https://github.com/deepseek-ai/deepseek-harness\">DeepSeek Harness</a>"
   };
 
   var html = document.documentElement;
@@ -429,6 +451,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     var d = i18n[lang] || i18n.zh;
     document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = d[el.getAttribute("data-i18n")]; });
     document.querySelectorAll("[data-i18n-html]").forEach(function (el) { el.innerHTML = d[el.getAttribute("data-i18n-html")]; });
+    document.querySelectorAll("[data-i18n-label]").forEach(function (el) { el.setAttribute("aria-label", d[el.getAttribute("data-i18n-label")]); });
     html.lang = lang === "zh" ? "zh-CN" : "en";
     document.title = d.heroTitle + " · Loop";
     document.querySelector('meta[name="description"]').content = d.heroIntro;
@@ -448,6 +471,25 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
   /* 页头滚动后加分隔线 */
   var hdr = document.querySelector("header");
   window.addEventListener("scroll", function () { hdr.classList.toggle("scrolled", window.scrollY > 8); }, { passive: true });
+
+  /* 最新版本：来自 Go module proxy（即 go get 实际拿到的版本），缓存先行、后台刷新 */
+  (function () {
+    var cmd = document.getElementById("installCmd");
+    function show(v) {
+      if (!/^v\d+\.\d+\.\d+/.test(v)) return;
+      cmd.textContent = "go get -u github.com/mingslife/loop@" + v;
+    }
+    try { show(localStorage.getItem("loop-ver")); } catch (e) {}
+    fetch("https://proxy.golang.org/github.com/mingslife/loop/@latest")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.Version) {
+          show(d.Version);
+          try { localStorage.setItem("loop-ver", d.Version); } catch (e) {}
+        }
+      })
+      .catch(function () {});
+  })();
 
   /* 关系图：三个外圈按同一半径摆放，再按实际位置画连线 */
   var map = document.querySelector(".map");
@@ -476,6 +518,25 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
   window.addEventListener("resize", drawMap);
   drawMap();
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(drawMap); }
+
+  /* 移动端「…」菜单 */
+  var moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu");
+  function closeMore() { moreMenu.hidden = true; moreBtn.setAttribute("aria-expanded", "false"); }
+  moreBtn.addEventListener("click", function () {
+    var open = moreMenu.hidden;
+    if (open) {
+      /* 先显示才能量到高度；下方可见空间不够且上方更宽裕时，向上弹出 */
+      moreMenu.hidden = false;
+      var r = moreBtn.getBoundingClientRect(), h = moreMenu.offsetHeight + 8;
+      moreMenu.classList.toggle("up", window.innerHeight - r.bottom < h && r.top > h);
+    } else {
+      moreMenu.hidden = true;
+    }
+    moreBtn.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".more")) closeMore(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMore(); });
+  moreMenu.addEventListener("click", function (e) { if (e.target.closest("a")) closeMore(); });
 
   var btn = document.getElementById("copyBtn");
   btn.addEventListener("click", function () {
