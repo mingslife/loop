@@ -12,6 +12,7 @@ type Agent struct {
 	tools      map[string]Tool
 	transcript []Message
 	subscriber func(Event)
+	maxTurns   int // 0 表示不限
 }
 
 func New(model Model, systemPrompt string, opts ...Option) *Agent {
@@ -42,7 +43,13 @@ func (a *Agent) Run(ctx context.Context, input string) error {
 	defer a.emit(Event{Kind: EventRunEnd})
 	a.append(Message{Role: RoleUser, Text: input})
 
-	for ctx.Err() == nil {
+	for turn := 0; ctx.Err() == nil; turn++ {
+		if a.maxTurns > 0 && turn >= a.maxTurns {
+			// 失败即数据：达到上限不是异常，落定一条错误消息后正常收尾，
+			// 与 FinishLength 同一处理模式；订阅者能看到完整的 run/end。
+			a.append(Message{Role: RoleAssistant, Text: ErrMaxTurns.Error(), Stop: FinishError})
+			return nil
+		}
 		a.emit(Event{Kind: EventTurnStart})
 		// 不变量：turn/start 与 turn/end 严格配对——纯文本收尾、模型报错、
 		// ctx 中止都必须发出 turn/end，与 run/end 同样用 defer 兜底。
