@@ -22,7 +22,7 @@
 
 ## 核心特性
 
-- **消息是唯一真相**：只追加的 transcript 是运行时状态，也是模型上下文的唯一来源；`Transcript()` 返回只读副本。
+- **消息是唯一真相**：只追加的 transcript 是运行时状态，也是模型上下文的唯一来源；`Transcript()` 返回浅拷贝，调用方不得修改。
 - **turn 是调度单位**：`FinishStop` 结束本次 run，`FinishToolCalls` 执行工具后继续，`FinishLength` 时整批工具落定错误结果并让模型重试。
 - **失败归一到消息**：模型调用失败、工具返回错误、工具 panic 都会变成消息进入 transcript，由上层按数据消费。
 - **调用与结果严格配对**：每个 `ToolCall` 对应一条 tool 消息，中止时同样逐条落定。
@@ -48,7 +48,7 @@ if err := a.Run(ctx, "帮我看下当前目录"); err != nil {
 	// 运行期失败已经成为消息。
 }
 
-for _, m := range a.Transcript() { // 只读历史副本
+for _, m := range a.Transcript() { // 历史浅拷贝，勿修改
 	_ = m
 }
 ```

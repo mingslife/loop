@@ -28,7 +28,7 @@ func New(model Model, systemPrompt string, opts ...Option) *Agent {
 	return a
 }
 
-// Transcript 返回只读副本：真相只能通过 Run 追加，不能被外部改写。
+// Transcript 返回浅拷贝，调用方不得修改返回的消息。
 func (a *Agent) Transcript() []Message {
 	return append([]Message(nil), a.transcript...)
 }

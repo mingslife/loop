@@ -22,7 +22,7 @@ At its core, an agent is a loop: hand the conversation history to the model → 
 
 ## Core features
 
-- **Messages are the single source of truth**: The append-only transcript is both the runtime state and the only source of model context; `Transcript()` returns a read-only copy.
+- **Messages are the single source of truth**: The append-only transcript is both the runtime state and the only source of model context; `Transcript()` returns a shallow copy — callers must not mutate it.
 - **The turn is the scheduling unit**: `FinishStop` ends the current run; `FinishToolCalls` executes the tools and then continues; on `FinishLength`, the entire batch of tools is settled with error results and the model is asked to retry.
 - **Failures normalize into messages**: Model call failures, tool errors, and tool panics all become messages in the transcript, consumed by the upper layer as data.
 - **Calls and results are strictly paired**: Each `ToolCall` corresponds to exactly one tool message, and on abort they are settled one by one as well.
@@ -48,7 +48,7 @@ if err := a.Run(ctx, "Have a look at the current directory"); err != nil {
 	// runtime failures have already become messages.
 }
 
-for _, m := range a.Transcript() { // read-only copy of the history
+for _, m := range a.Transcript() { // shallow copy of the history; do not mutate
 	_ = m
 }
 ```
