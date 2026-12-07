@@ -11,9 +11,6 @@ var (
 	// ErrTruncatedToolArgs 表示模型输出因长度上限截断，本批参数不可信。
 	ErrTruncatedToolArgs = errors.New("tool arguments unavailable: model output was truncated, retry the call")
 
-	// ErrAborted 表示上下文已取消，操作未开始或未完成。
-	ErrAborted = errors.New("operation aborted")
-
 	// ErrUnknownTool 表示请求调用的工具未注册。
 	ErrUnknownTool = errors.New("unknown tool")
 

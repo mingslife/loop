@@ -177,12 +177,12 @@ func (a *Agent) runTool(ctx context.Context, call ToolCall, truncated bool) (tex
 		}
 	}()
 
-	switch {
-	case truncated:
+	if truncated {
 		// 截断输出里"抢救"出的参数可能看似合法实则残缺，比直接失败更危险。
 		return "", ErrTruncatedToolArgs
-	case ctx.Err() != nil:
-		return "", ErrAborted
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	tool, ok := a.tools[call.Name]
 	if !ok {

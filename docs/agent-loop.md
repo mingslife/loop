@@ -249,7 +249,7 @@ run/end                      ← 永远是最后一个
 
 这四条用脚本化的假模型即可验证，不需要网络、不需要 API key——**循环的正确性与模型的智能无关**，这正是"循环本身没有智能"的另一面：它可以被独立地、确定性地测试。
 
-失败的具体类别以哨兵错误集中定义在根包的 `errors.go`（`ErrEmptyInput`、`ErrTruncatedToolArgs`、`ErrAborted`、`ErrUnknownTool`、`ErrInvalidToolArgs`、`ErrToolPanic`），需要上下文时用 `%w` 包装，调用方可以 `errors.Is` 判定。注意这些错误**只用于返回值与结果文本**，不会穿透成异常。
+失败的具体类别以哨兵错误集中定义在根包的 `errors.go`（`ErrEmptyInput`、`ErrTruncatedToolArgs`、`ErrUnknownTool`、`ErrInvalidToolArgs`、`ErrToolPanic`），需要上下文时用 `%w` 包装，调用方可以 `errors.Is` 判定；上下文取消/超时直接透传标准的 `context.Canceled` / `context.DeadlineExceeded`，不另设哨兵。注意这些错误**只用于返回值与结果文本**，不会穿透成异常。
 
 ---
 
