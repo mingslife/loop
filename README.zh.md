@@ -2,6 +2,7 @@
 
 [![GoDoc](https://pkg.go.dev/badge/github.com/mingslife/loop?status.svg)](https://pkg.go.dev/github.com/mingslife/loop?tab=doc)
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg)](https://opensource.org/licenses/MIT)
+[![codecov](https://codecov.io/github/mingslife/loop/graph/badge.svg?token=7k5PEUG4Mj)](https://codecov.io/github/mingslife/loop)
 
 [English](README.md) | 中文
 
