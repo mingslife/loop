@@ -10,6 +10,7 @@ import (
 type Agent struct {
 	model      Model
 	tools      map[string]Tool
+	toolNames  []string // 注册序，保证每轮工具声明顺序稳定
 	transcript []Message
 	subscriber func(Event)
 	maxTurns   int // 0 表示不限
@@ -204,9 +205,9 @@ func errorMessage(ctx context.Context, err error) Message {
 }
 
 func (a *Agent) schemas() []ToolSchema {
-	out := make([]ToolSchema, 0, len(a.tools))
-	for _, t := range a.tools {
-		out = append(out, t.Schema())
+	out := make([]ToolSchema, 0, len(a.toolNames))
+	for _, name := range a.toolNames {
+		out = append(out, a.tools[name].Schema())
 	}
 	return out
 }

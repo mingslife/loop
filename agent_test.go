@@ -38,6 +38,55 @@ func call(id string) ToolCall {
 	return ToolCall{ID: id, Name: "echo", Arguments: json.RawMessage(`{}`)}
 }
 
+// schemaRecorder 记录每轮请求收到的工具声明顺序。
+type schemaRecorder struct {
+	replies []Completion
+	turn    int
+	orders  [][]string
+}
+
+func (m *schemaRecorder) Generate(_ context.Context, req Request) (Completion, error) {
+	var names []string
+	for _, s := range req.Tools {
+		names = append(names, s.Name)
+	}
+	m.orders = append(m.orders, names)
+	r := m.replies[m.turn]
+	m.turn++
+	return r, nil
+}
+
+type namedTool struct{ name string }
+
+func (t namedTool) Schema() ToolSchema { return ToolSchema{Name: t.name} }
+func (t namedTool) Execute(context.Context, json.RawMessage) (string, error) {
+	return "ok", nil
+}
+
+// 工具声明顺序必须每轮稳定且等于注册序，否则破坏 provider 侧缓存与可复现性。
+func TestToolSchemaOrderStable(t *testing.T) {
+	m := &schemaRecorder{replies: []Completion{
+		{ToolCalls: []ToolCall{{ID: "a", Name: "b", Arguments: json.RawMessage(`{}`)}}, Stop: FinishToolCalls},
+		{Text: "done", Stop: FinishStop},
+	}}
+	a := New(m, "sys",
+		WithTools(namedTool{"c"}, namedTool{"a"}),
+		WithTools(namedTool{"b"}, namedTool{"a"}), // 同名覆盖不改变位置
+	)
+	if err := a.Run(context.Background(), "hi"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"c", "a", "b"}
+	if len(m.orders) != 2 {
+		t.Fatalf("应记录 2 轮请求: %v", m.orders)
+	}
+	for i, got := range m.orders {
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Fatalf("第 %d 轮工具声明应为注册序 %v，实际 %v", i, want, got)
+		}
+	}
+}
+
 func toolResults(msgs []Message) map[string]Message {
 	out := map[string]Message{}
 	for _, m := range msgs {

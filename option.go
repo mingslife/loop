@@ -3,11 +3,15 @@ package loop
 // Option 在 New 时定制 Agent；不传任何 Option 即得到全部默认行为。
 type Option func(*Agent)
 
-// WithTools 注册本次 Agent 可调用的工具；同名工具以后注册的为准。
+// WithTools 注册本次 Agent 可调用的工具；同名工具以后注册的为准，位置保持首次注册序。
 func WithTools(tools ...Tool) Option {
 	return func(a *Agent) {
 		for _, t := range tools {
-			a.tools[t.Schema().Name] = t
+			name := t.Schema().Name
+			if _, exists := a.tools[name]; !exists {
+				a.toolNames = append(a.toolNames, name)
+			}
+			a.tools[name] = t
 		}
 	}
 }
