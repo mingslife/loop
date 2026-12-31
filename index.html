@@ -342,7 +342,9 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
       <div class="code2 reveal" style="--i:1">
         <div class="panel">
           <div class="cap"><span>main.go</span></div>
-<pre class="code">a := loop.New(model, systemPrompt,
+<pre class="code">a := loop.New(model, []loop.Message{
+    {Role: loop.RoleSystem, Text: systemPrompt},
+},
     loop.WithTools(Clock{}),     <span class="c" data-i18n="c0"></span>
     loop.WithSubscriber(render), <span class="c" data-i18n="c1"></span>
 )
@@ -413,7 +415,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
       evNote: "实心标记是循环和一轮的边界，空心标记是一条消息写入对话记录的时刻。message 事件在错误发生时同样会发出，所以出一错也不会漏。",
       c0: "// 注册可调用的工具", c1: "// 订阅事件流", c2: "// 只有输入不合法才会走到这儿",
       uTitle: "十来行，跑起来", uBody: "写一个工具，接一个模型，调用一次 Run。剩下的循环由 Loop 负责。",
-      uL1: "把模型、系统提示词和选项组装成一个 agent", uL2: "输入一句话，循环转到模型不再调用工具为止", uL3: "读取只读的对话记录副本",
+      uL1: "把模型、初始消息序列和选项组装成一个 agent", uL2: "输入一句话，循环转到模型不再调用工具为止", uL3: "读取只读的对话记录副本",
       prompt: "现在几点？",
       copy: "复制", copied: "已复制",
       footRights: "保留所有权利。",
@@ -447,7 +449,7 @@ Execute(ctx context.Context, args json.RawMessage) (string, error)</pre></div>
     evNote: "Filled marks are loop and turn boundaries; hollow marks are moments a message is written to the transcript. The message event fires on errors too, so nothing gets lost.",
     c0: "// register the tools", c1: "// subscribe to the event stream", c2: "// only reached when the input is invalid",
     uTitle: "About ten lines and it runs", uBody: "Write a tool, plug in a model, call Run once. Loop owns the rest of the loop.",
-    uL1: "Assemble model, system prompt and options into an agent", uL2: "Take one line of input; turn until the model stops calling tools", uL3: "Read a read-only copy of the transcript",
+    uL1: "Assemble model, initial messages and options into an agent", uL2: "Take one line of input; turn until the model stops calling tools", uL3: "Read a read-only copy of the transcript",
     prompt: "What time is it?",
     copy: "Copy", copied: "Copied",
     footRights: "All rights reserved.",
