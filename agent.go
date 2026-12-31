@@ -11,12 +11,12 @@ type Agent struct {
 	model      Model
 	tools      map[string]Tool
 	toolNames  []string // 注册序，保证每轮工具声明顺序稳定
-	transcript []Message
+	messages   []Message
 	subscriber func(Event)
 	maxTurns   int // 0 表示不限
 }
 
-func New(model Model, systemPrompt string, opts ...Option) *Agent {
+func New(model Model, msgs []Message, opts ...Option) *Agent {
 	a := &Agent{
 		model:      model,
 		tools:      make(map[string]Tool),
@@ -25,13 +25,13 @@ func New(model Model, systemPrompt string, opts ...Option) *Agent {
 	for _, opt := range opts {
 		opt(a)
 	}
-	a.transcript = append(a.transcript, Message{Role: RoleSystem, Text: systemPrompt})
+	a.messages = append(a.messages, msgs...)
 	return a
 }
 
 // Transcript 返回浅拷贝，调用方不得修改返回的消息。
 func (a *Agent) Transcript() []Message {
-	return append([]Message(nil), a.transcript...)
+	return append([]Message(nil), a.messages...)
 }
 
 // Run 执行一次完整的 agent run。运行时失败一律编码为消息并正常返回；
@@ -69,7 +69,7 @@ func (a *Agent) runTurn(ctx context.Context) bool {
 	text := &streamPhase{start: EventTextStart, delta: EventTextDelta, end: EventTextEnd}
 
 	completion, err := a.model.Generate(ctx, Request{
-		Messages: a.transcript,
+		Messages: a.messages,
 		Tools:    a.schemas(),
 		OnText: func(d string) {
 			// 思考先于输出：首个文本增量意味着思考段已结束。
@@ -213,7 +213,7 @@ func (a *Agent) schemas() []ToolSchema {
 }
 
 func (a *Agent) append(m Message) {
-	a.transcript = append(a.transcript, m)
+	a.messages = append(a.messages, m)
 	a.emit(Event{Kind: EventMessage, Message: &m})
 }
 

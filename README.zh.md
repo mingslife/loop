@@ -38,7 +38,9 @@ go get -u github.com/mingslife/loop
 ## 用法
 
 ```go
-a := loop.New(model, systemPrompt,
+a := loop.New(model, []loop.Message{
+	{Role: loop.RoleSystem, Text: systemPrompt}, // 初始消息，如 system prompt
+},
 	loop.WithTools(myTool{}), // 注册可调用的工具
 	loop.WithSubscriber(render), // 订阅事件流
 )

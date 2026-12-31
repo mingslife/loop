@@ -38,7 +38,9 @@ go get -u github.com/mingslife/loop
 ## Usage
 
 ```go
-a := loop.New(model, systemPrompt,
+a := loop.New(model, []loop.Message{
+	{Role: loop.RoleSystem, Text: systemPrompt}, // initial messages, e.g. the system prompt
+},
 	loop.WithTools(myTool{}), // register callable tools
 	loop.WithSubscriber(render), // subscribe to the event stream
 )

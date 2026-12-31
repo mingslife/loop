@@ -38,6 +38,11 @@ func call(id string) ToolCall {
 	return ToolCall{ID: id, Name: "echo", Arguments: json.RawMessage(`{}`)}
 }
 
+// sys 构造以单条 system 消息开头的初始消息序列。
+func sys() []Message {
+	return []Message{{Role: RoleSystem, Text: "sys"}}
+}
+
 // schemaRecorder 记录每轮请求收到的工具声明顺序。
 type schemaRecorder struct {
 	replies []Completion
@@ -69,7 +74,7 @@ func TestToolSchemaOrderStable(t *testing.T) {
 		{ToolCalls: []ToolCall{{ID: "a", Name: "b", Arguments: json.RawMessage(`{}`)}}, Stop: FinishToolCalls},
 		{Text: "done", Stop: FinishStop},
 	}}
-	a := New(m, "sys",
+	a := New(m, sys(),
 		WithTools(namedTool{"c"}, namedTool{"a"}),
 		WithTools(namedTool{"b"}, namedTool{"a"}), // 同名覆盖不改变位置
 	)
@@ -102,7 +107,7 @@ func TestToolCallResultPairing(t *testing.T) {
 		{ToolCalls: []ToolCall{call("a"), {ID: "b", Name: "ghost"}}, Stop: FinishToolCalls},
 		{Text: "done", Stop: FinishStop},
 	}}
-	a := New(m, "sys", WithTools(echoTool{}))
+	a := New(m, sys(), WithTools(echoTool{}))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +125,7 @@ func TestTruncatedBatchFailsThenRetries(t *testing.T) {
 		{ToolCalls: []ToolCall{call("a"), call("b")}, Stop: FinishLength},
 		{Text: "recovered", Stop: FinishStop},
 	}}
-	a := New(m, "sys", WithTools(echoTool{}))
+	a := New(m, sys(), WithTools(echoTool{}))
 	_ = a.Run(context.Background(), "hi")
 	results := toolResults(a.Transcript())
 	if len(results) != 2 || !results["a"].IsError || !results["b"].IsError {
@@ -136,7 +141,7 @@ func TestAbortStillProducesResults(t *testing.T) {
 	m := &scriptedModel{replies: []Completion{
 		{ToolCalls: []ToolCall{call("a"), call("b")}, Stop: FinishToolCalls},
 	}}
-	a := New(m, "sys", WithTools(cancelOnExecute{cancel}))
+	a := New(m, sys(), WithTools(cancelOnExecute{cancel}))
 	_ = a.Run(ctx, "hi")
 	results := toolResults(a.Transcript())
 	if len(results) != 2 {
@@ -156,7 +161,7 @@ func (c cancelOnExecute) Execute(context.Context, json.RawMessage) (string, erro
 }
 
 func TestFailuresAreData(t *testing.T) {
-	a := New(&scriptedModel{err: errors.New("network down")}, "sys")
+	a := New(&scriptedModel{err: errors.New("network down")}, sys())
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal("provider 失败不应穿透为异常")
 	}
@@ -168,7 +173,7 @@ func TestFailuresAreData(t *testing.T) {
 	a = New(&scriptedModel{replies: []Completion{
 		{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls},
 		{Text: "ok", Stop: FinishStop},
-	}}, "sys", WithTools(echoTool{panic: true}))
+	}}, sys(), WithTools(echoTool{panic: true}))
 	_ = a.Run(context.Background(), "hi")
 	r := toolResults(a.Transcript())["a"]
 	if !r.IsError || !strings.Contains(r.Text, "boom") {
@@ -190,7 +195,7 @@ func runBig(t *testing.T, out string, opts ...Option) string {
 		{ToolCalls: []ToolCall{{ID: "a", Name: "big", Arguments: json.RawMessage(`{}`)}}, Stop: FinishToolCalls},
 		{Text: "ok", Stop: FinishStop},
 	}}
-	a := New(m, "sys", append([]Option{WithTools(bigTool{out})}, opts...)...)
+	a := New(m, sys(), append([]Option{WithTools(bigTool{out})}, opts...)...)
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +225,7 @@ func (reasoningModel) Generate(_ context.Context, req Request) (Completion, erro
 
 func TestReasoningKeptInTranscriptAndEmitted(t *testing.T) {
 	var kinds []EventKind
-	a := New(reasoningModel{}, "sys", WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+	a := New(reasoningModel{}, sys(), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +248,7 @@ func TestReasoningKeptInTranscriptAndEmitted(t *testing.T) {
 
 func TestStreamEventsOrdered(t *testing.T) {
 	var kinds []EventKind
-	a := New(reasoningModel{}, "sys", WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+	a := New(reasoningModel{}, sys(), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +276,7 @@ func TestToolStreamEvents(t *testing.T) {
 		{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls},
 		{Text: "ok", Stop: FinishStop},
 	}}
-	a := New(m, "sys", WithTools(echoTool{}), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+	a := New(m, sys(), WithTools(echoTool{}), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +300,7 @@ func TestToolStreamEvents(t *testing.T) {
 
 func TestStreamEndCarriesFullContent(t *testing.T) {
 	var ends []string
-	a := New(reasoningModel{}, "sys", WithSubscriber(func(e Event) {
+	a := New(reasoningModel{}, sys(), WithSubscriber(func(e Event) {
 		if e.Kind == EventTextEnd || e.Kind == EventReasoningEnd {
 			ends = append(ends, e.Delta)
 		}
@@ -317,7 +322,7 @@ func (silentModel) Generate(context.Context, Request) (Completion, error) {
 
 func TestNonStreamingCompletionStillEmitsStartAndEnd(t *testing.T) {
 	var kinds []EventKind
-	a := New(silentModel{}, "sys", WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+	a := New(silentModel{}, sys(), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -355,7 +360,7 @@ func TestTurnStartEndAlwaysPaired(t *testing.T) {
 
 	t.Run("纯文本回答", func(t *testing.T) {
 		var kinds []EventKind
-		a := New(silentModel{}, "sys", WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
+		a := New(silentModel{}, sys(), WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 		if err := a.Run(context.Background(), "hi"); err != nil {
 			t.Fatal(err)
 		}
@@ -367,7 +372,7 @@ func TestTurnStartEndAlwaysPaired(t *testing.T) {
 
 	t.Run("模型报错", func(t *testing.T) {
 		var kinds []EventKind
-		a := New(&scriptedModel{err: errors.New("network down")}, "sys",
+		a := New(&scriptedModel{err: errors.New("network down")}, sys(),
 			WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 		_ = a.Run(context.Background(), "hi")
 		s, e := count(kinds)
@@ -382,7 +387,7 @@ func TestTurnStartEndAlwaysPaired(t *testing.T) {
 		m := &scriptedModel{replies: []Completion{
 			{ToolCalls: []ToolCall{call("a")}, Stop: FinishToolCalls},
 		}}
-		a := New(m, "sys", WithTools(cancelOnExecute{cancel}),
+		a := New(m, sys(), WithTools(cancelOnExecute{cancel}),
 			WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 		_ = a.Run(ctx, "hi")
 		s, e := count(kinds)
@@ -403,7 +408,7 @@ func (m *loopingModel) Generate(context.Context, Request) (Completion, error) {
 func TestMaxTurnsStopsWithData(t *testing.T) {
 	var kinds []EventKind
 	m := &loopingModel{}
-	a := New(m, "sys", WithTools(echoTool{}), WithMaxTurns(3),
+	a := New(m, sys(), WithTools(echoTool{}), WithMaxTurns(3),
 		WithSubscriber(func(e Event) { kinds = append(kinds, e.Kind) }))
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal("达到步数上限是数据，不应返回 error")
@@ -448,7 +453,7 @@ func TestMaxTurnsZeroMeansUnlimited(t *testing.T) {
 		{ToolCalls: []ToolCall{call("b")}, Stop: FinishToolCalls},
 		{Text: "done", Stop: FinishStop},
 	}}
-	a := New(m, "sys", WithTools(echoTool{})) // 不设置上限，保持既有行为
+	a := New(m, sys(), WithTools(echoTool{})) // 不设置上限，保持既有行为
 	if err := a.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}
@@ -461,7 +466,7 @@ func TestMaxTurnsNotHitWhenModelStopsEarly(t *testing.T) {
 	m := &scriptedModel{replies: []Completion{
 		{Text: "done", Stop: FinishStop},
 	}}
-	a := New(m, "sys", WithMaxTurns(5))
+	a := New(m, sys(), WithMaxTurns(5))
 	_ = a.Run(context.Background(), "hi")
 	msgs := a.Transcript()
 	last := msgs[len(msgs)-1]
